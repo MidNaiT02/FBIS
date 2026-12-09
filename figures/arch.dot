@@ -1,0 +1,17 @@
+digraph A { rankdir=LR; nodesep=0.3; ranksep=0.55; compound=true; fontname="DejaVu Sans";
+node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=10, fillcolor="#FFFFFF", color="#1F3864", penwidth=1.3];
+edge [fontname="DejaVu Sans", fontsize=8.5, color="#555555"];
+subgraph cluster_users { label="Users"; style="rounded"; color="#7F7F7F"; fontsize=10;
+  op [label="Online operator"]; st [label="Store staff\n(browser / mobile view)"]; mg [label="Manager"]; }
+subgraph cluster_app { label="Implemented prototype"; style="rounded,filled"; fillcolor="#F1F4F9"; color="#2F5496"; fontsize=10;
+  app [label="FastAPI web application\norders, stock lookup, status, returns, in-app low-stock warning", fillcolor="#FFF4D6"];
+  db [label="SQLite database\n8 business tables + audit log", shape=cylinder, fillcolor="#FFF4D6"];
+  bi [label="Analysis / BI\nSQL KPIs + forecast", fillcolor="#FFF4D6"]; }
+subgraph cluster_future { label="Future integrations — not implemented"; style="rounded,dashed"; color="#B7791F"; fontsize=10;
+  msg [label="Email / SMS notifications", style="rounded,dashed,filled", fillcolor="#FFF9EB"];
+  pay [label="Payment provider API", style="rounded,dashed,filled", fillcolor="#FFF9EB"];
+  cour [label="Courier API", style="rounded,dashed,filled", fillcolor="#FFF9EB"]; }
+op -> app; st -> app [label="packing / stock updates"]; mg -> bi [label="monitoring"];
+app -> db [dir=both]; db -> bi [label="data"];
+app -> msg [style=dashed, label="planned"]; app -> pay [style=dashed, label="planned"]; app -> cour [style=dashed, label="planned"];
+}

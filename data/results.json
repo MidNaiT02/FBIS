@@ -10,6 +10,7 @@
   "repeat": 8.3,
   "stockout_rate": 5.0,
   "below_reorder": 26.6,
+  "return_rate_order_item_lines": 5.6,
   "return_rate_all": 5.6,
   "return_rate_online": 13.4,
   "return_rate_store": 4.0,
@@ -105,32 +106,32 @@
   "Q5": [
    {
     "category": "Bottoms",
-    "items_sold": 1199,
-    "returned": 73,
+    "order_item_lines_delivered": 1199,
+    "returned_order_item_lines": 73,
     "return_rate_pct": 6.1
    },
    {
     "category": "Kids",
-    "items_sold": 1013,
-    "returned": 60,
+    "order_item_lines_delivered": 1013,
+    "returned_order_item_lines": 60,
     "return_rate_pct": 5.9
    },
    {
     "category": "T-shirt",
-    "items_sold": 2429,
-    "returned": 136,
+    "order_item_lines_delivered": 2429,
+    "returned_order_item_lines": 136,
     "return_rate_pct": 5.6
    },
    {
     "category": "Hoodie",
-    "items_sold": 2125,
-    "returned": 120,
+    "order_item_lines_delivered": 2125,
+    "returned_order_item_lines": 120,
     "return_rate_pct": 5.6
    },
    {
     "category": "Accessories",
-    "items_sold": 686,
-    "returned": 26,
+    "order_item_lines_delivered": 686,
+    "returned_order_item_lines": 26,
     "return_rate_pct": 3.8
    }
   ],
@@ -143,71 +144,71 @@
    {
     "category": "Accessories",
     "channel": "online",
-    "items_sold": 113,
-    "returned": 8,
+    "order_item_lines_delivered": 113,
+    "returned_order_item_lines": 8,
     "return_rate_pct": 7.1
    },
    {
     "category": "Accessories",
     "channel": "store",
-    "items_sold": 573,
-    "returned": 18,
+    "order_item_lines_delivered": 573,
+    "returned_order_item_lines": 18,
     "return_rate_pct": 3.1
    },
    {
     "category": "Bottoms",
     "channel": "online",
-    "items_sold": 200,
-    "returned": 31,
+    "order_item_lines_delivered": 200,
+    "returned_order_item_lines": 31,
     "return_rate_pct": 15.5
    },
    {
     "category": "Bottoms",
     "channel": "store",
-    "items_sold": 999,
-    "returned": 42,
+    "order_item_lines_delivered": 999,
+    "returned_order_item_lines": 42,
     "return_rate_pct": 4.2
    },
    {
     "category": "Hoodie",
     "channel": "online",
-    "items_sold": 347,
-    "returned": 43,
+    "order_item_lines_delivered": 347,
+    "returned_order_item_lines": 43,
     "return_rate_pct": 12.4
    },
    {
     "category": "Hoodie",
     "channel": "store",
-    "items_sold": 1778,
-    "returned": 77,
+    "order_item_lines_delivered": 1778,
+    "returned_order_item_lines": 77,
     "return_rate_pct": 4.3
    },
    {
     "category": "Kids",
     "channel": "online",
-    "items_sold": 182,
-    "returned": 24,
+    "order_item_lines_delivered": 182,
+    "returned_order_item_lines": 24,
     "return_rate_pct": 13.2
    },
    {
     "category": "Kids",
     "channel": "store",
-    "items_sold": 831,
-    "returned": 36,
+    "order_item_lines_delivered": 831,
+    "returned_order_item_lines": 36,
     "return_rate_pct": 4.3
    },
    {
     "category": "T-shirt",
     "channel": "online",
-    "items_sold": 418,
-    "returned": 63,
+    "order_item_lines_delivered": 418,
+    "returned_order_item_lines": 63,
     "return_rate_pct": 15.1
    },
    {
     "category": "T-shirt",
     "channel": "store",
-    "items_sold": 2011,
-    "returned": 73,
+    "order_item_lines_delivered": 2011,
+    "returned_order_item_lines": 73,
     "return_rate_pct": 3.6
    }
   ],

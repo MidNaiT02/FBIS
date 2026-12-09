@@ -81,6 +81,9 @@ for di, d in enumerate(days):
             orders.append((oid, cust, "store", int(sid), "delivered", t, t, t, total))
         oid+=1
 orders = pd.DataFrame(orders, columns=["order_id","customer_id","channel","store_id","status","created_at","shipped_at","delivered_at","total"])
+# Historical synthetic rows do not include the packing event timestamp; keep it NULL.
+# New prototype orders populate packed_at when staff advances the order status.
+orders.insert(6, "packed_at", None)
 items = pd.DataFrame(items, columns=["order_item_id","order_id","variant_id","quantity","unit_price"])
 # cancelled online orders: no revenue
 cancelled_ids = set(orders[orders.status=="cancelled"].order_id)
@@ -116,9 +119,10 @@ CREATE TABLE Products(product_id INTEGER PRIMARY KEY, name TEXT, category TEXT, 
 CREATE TABLE ProductVariants(variant_id INTEGER PRIMARY KEY, product_id INTEGER REFERENCES Products, size TEXT, colour TEXT);
 CREATE TABLE Stores(store_id INTEGER PRIMARY KEY, name TEXT, city TEXT);
 CREATE TABLE Inventory(store_id INTEGER REFERENCES Stores, variant_id INTEGER REFERENCES ProductVariants, stock_qty INTEGER, reorder_level INTEGER, PRIMARY KEY(store_id,variant_id));
-CREATE TABLE Orders(order_id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES Customers, channel TEXT, store_id INTEGER REFERENCES Stores, status TEXT, created_at TEXT, shipped_at TEXT, delivered_at TEXT, total INTEGER);
+CREATE TABLE Orders(order_id INTEGER PRIMARY KEY, customer_id INTEGER REFERENCES Customers, channel TEXT, store_id INTEGER REFERENCES Stores, status TEXT, created_at TEXT, packed_at TEXT, shipped_at TEXT, delivered_at TEXT, total INTEGER);
 CREATE TABLE OrderItems(order_item_id INTEGER PRIMARY KEY, order_id INTEGER REFERENCES Orders, variant_id INTEGER REFERENCES ProductVariants, quantity INTEGER, unit_price INTEGER);
-CREATE TABLE Returns(return_id INTEGER PRIMARY KEY, order_item_id INTEGER REFERENCES OrderItems, reason TEXT, returned_at TEXT);
+CREATE TABLE Returns(return_id INTEGER PRIMARY KEY, order_item_id INTEGER NOT NULL UNIQUE REFERENCES OrderItems, reason TEXT, returned_at TEXT);
+CREATE TABLE AuditLog(log_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, detail TEXT);
 """
 con.executescript(schema)
 def put(tbl, df):

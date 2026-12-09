@@ -34,6 +34,18 @@ def migrate():
     cols = [r["name"] for r in c.execute("PRAGMA table_info(Orders)")]
     if "packed_at" not in cols: c.execute("ALTER TABLE Orders ADD COLUMN packed_at TEXT")
     c.execute("CREATE TABLE IF NOT EXISTS AuditLog(log_id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, user TEXT, action TEXT, detail TEXT)")
+    # A return represents one returned order-item line in this prototype.
+    # Add the unique index for older databases; do not duplicate a UNIQUE
+    # constraint/index already created by the current data generator.
+    has_unique_return_key = False
+    for idx in c.execute("PRAGMA index_list(Returns)"):
+        if idx["unique"]:
+            indexed_columns = [r["name"] for r in c.execute(f'PRAGMA index_info("{idx["name"]}")')]
+            if indexed_columns == ["order_item_id"]:
+                has_unique_return_key = True
+                break
+    if not has_unique_return_key:
+        c.execute("CREATE UNIQUE INDEX ux_returns_order_item_id ON Returns(order_item_id)")
     c.commit(); c.close()
 
 def audit(c, user, action, detail): c.execute("INSERT INTO AuditLog(at,user,action,detail) VALUES(?,?,?,?)", (now(), user, action, detail))
@@ -146,8 +158,16 @@ def add_return(b: Ret, u=Depends(auth)):
     if u["role"] == "store" and it["store_id"] != u["store_id"]: raise HTTPException(403, "Other store")
     if it["status"] != "delivered": raise HTTPException(409, "Only delivered items can be returned")
     if c.execute("SELECT 1 FROM Returns WHERE order_item_id=?", (b.order_item_id,)).fetchone(): raise HTTPException(409, "Return already recorded")
-    rid = c.execute("INSERT INTO Returns(order_item_id,reason,returned_at) VALUES(?,?,?)", (b.order_item_id, b.reason, now())).lastrowid
-    audit(c, u["username"], "return", f"item {b.order_item_id}: {b.reason}"); c.commit(); return dict(return_id=rid)
+    try:
+        rid = c.execute("INSERT INTO Returns(order_item_id,reason,returned_at) VALUES(?,?,?)", (b.order_item_id, b.reason, now())).lastrowid
+        audit(c, u["username"], "return", f"item {b.order_item_id}: {b.reason}")
+        c.commit()
+    except sqlite3.IntegrityError:
+        c.rollback()
+        raise HTTPException(409, "Return already recorded for this order item")
+    finally:
+        c.close()
+    return dict(return_id=rid)
 
 @app.get("/api/low-stock")
 def low_stock(u=Depends(auth)):
@@ -173,13 +193,16 @@ def kpis(u=Depends(auth)):
     need(u, "manager"); c = db(); w = f"created_at>='{P0}' AND created_at<'{P1}'"
     one = lambda s: c.execute(s).fetchone()
     h = one(f"SELECT COUNT(*) n, ROUND(AVG((julianday(shipped_at)-julianday(created_at))*24),2) a FROM Orders WHERE channel='online' AND shipped_at IS NOT NULL AND {w}")
-    share = one(f"SELECT ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/SUM(total),1) s, SUM(total) t, SUM(CASE WHEN channel='online' THEN total END) o FROM Orders WHERE {w}")
+    share = one(f"SELECT ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/NULLIF(SUM(total),0),1) s, SUM(total) t, SUM(CASE WHEN channel='online' THEN total END) o FROM Orders WHERE status='delivered' AND {w}")
     inv = one("SELECT ROUND(100.0*SUM(stock_qty=0)/COUNT(*),1) so, SUM(stock_qty<=reorder_level) low FROM Inventory")
-    ret = one(f"""SELECT ROUND(100.0*COUNT(r.return_id)/COUNT(oi.order_item_id),1) rr FROM OrderItems oi JOIN Orders o ON o.order_id=oi.order_id
-                  LEFT JOIN Returns r ON r.order_item_id=oi.order_item_id WHERE o.status='delivered' AND o.{w}""")
+    ret = one(f"""SELECT ROUND(100.0*COUNT(DISTINCT r.order_item_id)/NULLIF(COUNT(DISTINCT oi.order_item_id),0),1) rr
+                  FROM OrderItems oi JOIN Orders o ON o.order_id=oi.order_id
+                  LEFT JOIN Returns r ON r.order_item_id=oi.order_item_id
+                  WHERE o.status='delivered' AND o.{w}""")
     rep = one(f"SELECT ROUND(100.0*SUM(n>1)/COUNT(*),1) r FROM (SELECT COUNT(*) n FROM Orders WHERE status='delivered' AND {w} GROUP BY customer_id)")
-    months = [dict(r) for r in c.execute(f"""SELECT strftime('%Y-%m',created_at) month, ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/SUM(total),1) share
-                 FROM Orders WHERE {w} GROUP BY month ORDER BY month""")]
+    months = [dict(r) for r in c.execute(f"""SELECT strftime('%Y-%m',created_at) month,
+                 ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/NULLIF(SUM(total),0),1) share
+                 FROM Orders WHERE status='delivered' AND {w} GROUP BY month ORDER BY month""")]
     stores = [dict(r) for r in c.execute("""SELECT s.name store, s.city, COUNT(*) low, SUM(i.stock_qty=0) zero FROM Inventory i JOIN Stores s ON s.store_id=i.store_id
                  WHERE i.stock_qty<=i.reorder_level GROUP BY s.store_id ORDER BY low DESC LIMIT 5""")]
     top = [dict(r) for r in c.execute(f"""SELECT p.name product, SUM(oi.quantity*oi.unit_price) revenue FROM OrderItems oi JOIN Orders o ON o.order_id=oi.order_id
@@ -187,7 +210,9 @@ def kpis(u=Depends(auth)):
                  GROUP BY p.name ORDER BY revenue DESC LIMIT 5""")]
     openo = one("SELECT COUNT(*) n FROM Orders WHERE channel='online' AND status IN ('new','packed','shipped')")
     return dict(period=f"{P0} to {P1}", online_share=share["s"], target=20, online_revenue=share["o"], total_revenue=share["t"], avg_hours=h["a"], shipped_orders=h["n"],
-                stockout_rate=inv["so"], low_rows=inv["low"], return_rate=ret["rr"], repeat_rate=rep["r"], open_online_orders=openo["n"],
+                stockout_rate=inv["so"], low_rows=inv["low"], return_rate=ret["rr"],
+                return_rate_definition="returned delivered order-item lines / all delivered order-item lines",
+                repeat_rate=rep["r"], open_online_orders=openo["n"],
                 months=months, worst_stores=stores, top_products=top)
 
 @app.get("/api/audit")

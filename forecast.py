@@ -1,4 +1,5 @@
-import sqlite3, json, numpy as np, pandas as pd
+import sqlite3, json, os, numpy as np, pandas as pd
+os.makedirs("figures", exist_ok=True)
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 from sklearn.linear_model import Ridge
 con = sqlite3.connect("data/qazaq_republic.db")
@@ -41,7 +42,7 @@ for ax, c in zip(axs, ["Hoodie", "T-shirt"]):
     ax.axvline(wk.index[N-8], color="#999", lw=0.8, ls=":")
     ax.set_title(f"{c}: weekly units", fontsize=10); ax.tick_params(labelsize=8); ax.grid(alpha=.25)
     for l in ax.get_xticklabels(): l.set_rotation(30)
-axs[0].legend(fontsize=8, loc="upper left"); fig.tight_layout(); fig.savefig("fig/fig_forecast.png", dpi=200); print("ok")
+axs[0].legend(fontsize=8, loc="upper left"); fig.tight_layout(); fig.savefig("figures/fig_forecast.png", dpi=200); print("ok")
 
 # ---- Multi-week horizon check (h = 1, 4, 8 weeks ahead), same last-8-week test window, same model family ----
 def run_h(h):

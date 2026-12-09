@@ -51,7 +51,7 @@ function neworder(){$('main').innerHTML=`<div class="card"><h2>New online order 
 async function chk(){const v=$('va').value;if(!v)return;const r=await api('GET','/stock?variant_id='+v);
  $('sb').innerHTML='<table><tr><th>Store</th><th>City</th><th>Stock</th><th>State</th></tr>'+r.map((s,i)=>`<tr><td>${s.name}${i==0&&s.stock_qty>0?' <span class="tag">best</span>':''}</td><td>${s.city}</td><td>${s.stock_qty}</td><td class="${s.state}">${{ok:'OK',low:'Low',out:'Out of stock'}[s.state]}</td></tr>`).join('')+'</table>'}
 async function place(){try{const r=await api('POST','/orders',{customer_name:$('cn').value,phone:$('ph').value,city:$('ci').value,variant_id:+$('va').value,quantity:+$('qt').value});
- M('om',r.message+(r.low_stock_alert?' LOW-STOCK ALERT: store staff notified to reorder.':''),r.low_stock_alert?'warn':'ok');chk()}catch(e){M('om',e.message,'err')}}
+ M('om',r.message+(r.low_stock_alert?' In-app low-stock warning: this store is at or below its reorder level.':''),r.low_stock_alert?'warn':'ok');chk()}catch(e){M('om',e.message,'err')}}
 function stock(){$('main').innerHTML=`<div class="card"><h2>Stock check by size and store (R2)</h2><div class="row"><div><label>Product</label><select id="pr" onchange="$('va').innerHTML=varOpts(this.value);chk()">${prodOpts()}</select></div>
  <div><label>Size / colour</label><select id="va" onchange="chk()">${varOpts(CAT.products[0].product_id)}</select></div></div><div id="sb" class="tw" style="margin-top:10px"></div></div>`;chk()}
 const NEXT={new:'packed',packed:'shipped',shipped:'delivered'};
@@ -63,17 +63,17 @@ function act(o){let h='';if(NEXT[o.status]&&S.role!=='operator')h+=`<button oncl
  if(o.return_reason)h+=`<span class="low">returned: ${o.return_reason}</span>`;return h}
 async function st(id,s){try{await api('PATCH',`/orders/${id}/status`,{status:s});orders()}catch(e){M('om',e.message,'err')}}
 async function ret(i){try{await api('POST','/returns',{order_item_id:i,reason:$('rs'+i).value});orders()}catch(e){M('om',e.message,'err')}}
-async function lowstock(){const r=await api('GET','/low-stock');$('main').innerHTML=`<div class="card"><h2>Sizes at or below reorder level (alerts)</h2><div class="tw"><table><tr><th>Store</th><th>Product</th><th>Size / colour</th><th>Stock</th>${S.role==='store'?'<th>Set stock</th>':''}</tr>`+
+async function lowstock(){const r=await api('GET','/low-stock');$('main').innerHTML=`<div class="card"><h2>Low-stock warnings in the application</h2><div class="tw"><table><tr><th>Store</th><th>Product</th><th>Size / colour</th><th>Stock</th>${S.role==='store'?'<th>Set stock</th>':''}</tr>`+
  r.map(x=>`<tr><td>${x.store}</td><td>${x.product}</td><td>${x.size} / ${x.colour}</td><td class="${x.stock_qty==0?'out':'low'}">${x.stock_qty}</td>${S.role==='store'?`<td><input id="ns${x.variant_id}" type="number" min="0" value="${x.stock_qty}" style="width:70px"> <button onclick="setst(${x.variant_id})">Save</button></td>`:''}</tr>`).join('')+`</table></div><div id="om"></div></div>`}
 async function setst(v){try{await api('PUT','/stock',{variant_id:v,stock_qty:+$('ns'+v).value});lowstock()}catch(e){M('om',e.message,'err')}}
 async function dash(){const k=await api('GET','/kpis');const mx=Math.max(...k.months.map(m=>m.share),25);
  $('main').innerHTML=`<div class="kpis"><div class="k"><b>${k.online_share}%</b><span>Online share of revenue (target ${k.target}%)</span></div><div class="k"><b>${k.avg_hours} h</b><span>Avg online processing time</span></div>
- <div class="k"><b>${k.stockout_rate}%</b><span>Stock-out rate (rows at zero)</span></div><div class="k"><b>${k.return_rate}%</b><span>Return rate</span></div><div class="k"><b>${k.repeat_rate}%</b><span>Repeat customers</span></div>
+ <div class="k"><b>${k.stockout_rate}%</b><span>Stock-out rate (rows at zero)</span></div><div class="k"><b>${k.return_rate}%</b><span>Return rate (order-item lines)</span></div><div class="k"><b>${k.repeat_rate}%</b><span>Repeat customers</span></div>
  <div class="k"><b>${k.open_online_orders}</b><span>Open online orders now</span></div></div>
- <div class="card" style="margin-top:14px"><h2>Online share by month (${k.period})</h2>`+k.months.map(m=>`<div class="bar"><span style="width:60px">${m.month}</span><i class="${m.share>=k.target?'hit':''}" style="width:${m.share/mx*60}%"></i>${m.share}%</div>`).join('')+`<small>Orange = at or above ${k.target}% target</small></div>
+ <div class="card" style="margin-top:14px"><h2>Online share by month (${k.period})</h2>`+k.months.map(m=>`<div class="bar"><span style="width:60px">${m.month}</span><i class="${m.share>=k.target?'hit':''}" style="width:${m.share/mx*60}%"></i>${m.share}%</div>`).join('')+`<small>Orange = at or above ${k.target}% target. Return Rate = returned delivered order-item lines / all delivered order-item lines; not individual units.</small></div>
  <div class="card"><h2>Top products by revenue (KZT)</h2><table>`+k.top_products.map(p=>`<tr><td>${p.product}</td><td>${fmt(p.revenue)}</td></tr>`).join('')+`</table></div>
  <div class="card"><h2>Stores with most sizes at or below reorder level</h2><table><tr><th>Store</th><th>City</th><th>At/below reorder</th><th>At zero</th></tr>`+k.worst_stores.map(s=>`<tr><td>${s.store}</td><td>${s.city}</td><td>${s.low}</td><td>${s.zero}</td></tr>`).join('')+`</table></div>
- <p><button onclick="bk()">Create database backup (R10)</button></p><div id="om"></div>`}
+ <p><button onclick="bk()">Create manual database backup (R10)</button></p><div id="om"></div>`}
 async function bk(){try{const r=await api('POST','/backup');M('om','Backup saved: '+r.file,'ok')}catch(e){M('om',e.message,'err')}}
 async function audit(){const r=await api('GET','/audit');$('main').innerHTML=`<div class="card"><h2>Audit log (last 50 actions)</h2><div class="tw"><table><tr><th>When</th><th>User</th><th>Action</th><th>Detail</th></tr>`+r.map(a=>`<tr><td>${a.at}</td><td>${a.user}</td><td>${a.action}</td><td>${a.detail}</td></tr>`).join('')+`</table></div></div>`}
 </script></body></html>

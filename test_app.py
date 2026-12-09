@@ -1,6 +1,12 @@
 """Smoke test of every requirement. Run: python test_app.py (uses a temporary copy of the database)."""
 import os, shutil, tempfile
 tmp = os.path.join(tempfile.mkdtemp(), "t.db"); shutil.copy(os.path.join(os.path.dirname(__file__), "data", "qazaq_republic.db"), tmp); os.environ["QR_DB"] = tmp
+# Add a deliberately inconsistent cancelled order with a non-zero total. KPI revenue
+# must still exclude it by status, not rely on the cancelled row having total=0.
+import sqlite3
+_seed = sqlite3.connect(tmp)
+_seed.execute("INSERT INTO Orders(customer_id,channel,store_id,status,created_at,total) VALUES(1,'online',1,'cancelled','2026-06-01 12:00:00',999999)")
+_seed.commit(); _seed.close()
 from fastapi.testclient import TestClient
 import app as A
 with TestClient(A.app) as c:
@@ -27,6 +33,13 @@ with TestClient(A.app) as c:
     after = [x for x in c.get("/api/stock?variant_id=1", headers=op).json() if x["store_id"] == o2["store_id"]][0]["stock_qty"]; assert after == before + 2; print("cancel restores stock:", before, "->", after)
     k = c.get("/api/kpis", headers=mg).json(); print({x: k[x] for x in ("online_share", "avg_hours", "stockout_rate", "return_rate", "repeat_rate")})
     assert k["online_share"] == 17.0 and k["avg_hours"] == 8.61 and k["stockout_rate"] == 5.0 and k["repeat_rate"] == 8.3
+    assert k["return_rate"] == 5.6
+    assert "order-item lines" in k["return_rate_definition"]
+    # Database-level 1 : 0..1 rule is present even if API validation is bypassed.
+    db = sqlite3.connect(tmp)
+    indexes = list(db.execute("PRAGMA index_list(Returns)"))
+    assert any(ix[2] == 1 and [col[2] for col in db.execute(f'PRAGMA index_info("{ix[1]}")')] == ["order_item_id"] for ix in indexes)
+    db.close()
     assert c.get("/api/audit", headers=mg).json(); print("backup:", c.post("/api/backup", headers=mg).json())
     assert c.get("/").status_code == 200
 print("ALL TESTS PASSED")

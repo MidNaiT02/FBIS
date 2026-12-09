@@ -14,15 +14,16 @@ q["Q2"] = ("How long does online order processing take (hours from order to disp
        ROUND(100.0 * SUM(CASE WHEN (julianday(shipped_at) - julianday(created_at)) * 24 > 24 THEN 1 ELSE 0 END) / COUNT(*), 1) AS pct_over_24h
 FROM Orders
 WHERE channel = 'online' AND shipped_at IS NOT NULL AND created_at >= '{P0}' AND created_at < '{P1}';""")
-q["Q3"] = ("What share of revenue is online (target 20%)?", f"""SELECT ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total END) / SUM(total), 1) AS online_share_pct
-FROM Orders WHERE created_at >= '{P0}' AND created_at < '{P1}';""")
+q["Q3"] = ("What share of delivered revenue is online (target 20%)?", f"""SELECT ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total ELSE 0 END) / NULLIF(SUM(total), 0), 1) AS online_share_pct
+FROM Orders WHERE status = 'delivered' AND created_at >= '{P0}' AND created_at < '{P1}';""")
 q["Q4"] = ("Which sizes are at or below the reorder level, by store (top 5 stores)?", """SELECT s.name AS store, s.city, COUNT(*) AS variants_at_or_below_reorder,
        SUM(CASE WHEN i.stock_qty = 0 THEN 1 ELSE 0 END) AS zero_stock
 FROM Inventory i JOIN Stores s ON s.store_id = i.store_id
 WHERE i.stock_qty <= i.reorder_level
 GROUP BY s.store_id ORDER BY variants_at_or_below_reorder DESC LIMIT 5;""")
-q["Q5"] = ("What is the return rate by category (last 12 months)?", f"""SELECT p.category, COUNT(oi.order_item_id) AS items_sold, COUNT(r.return_id) AS returned,
-       ROUND(100.0 * COUNT(r.return_id) / COUNT(oi.order_item_id), 1) AS return_rate_pct
+q["Q5"] = ("What percentage of delivered order-item lines were returned by category (last 12 months)?", f"""SELECT p.category, COUNT(DISTINCT oi.order_item_id) AS order_item_lines_delivered,
+       COUNT(DISTINCT r.order_item_id) AS returned_order_item_lines,
+       ROUND(100.0 * COUNT(DISTINCT r.order_item_id) / NULLIF(COUNT(DISTINCT oi.order_item_id), 0), 1) AS return_rate_pct
 FROM OrderItems oi
 JOIN Orders o ON o.order_id = oi.order_id
 JOIN ProductVariants v ON v.variant_id = oi.variant_id
@@ -33,8 +34,9 @@ GROUP BY p.category ORDER BY return_rate_pct DESC;""")
 q["Q6"] = ("What share of customers bought again (last 12 months)?", f"""SELECT ROUND(100.0 * SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_customer_pct
 FROM (SELECT customer_id, COUNT(*) AS n FROM Orders
       WHERE status = 'delivered' AND created_at >= '{P0}' AND created_at < '{P1}' GROUP BY customer_id);""")
-q["Q7"] = ("What is the online vs store return rate by category (last 12 months)?", f"""SELECT p.category, o.channel, COUNT(oi.order_item_id) AS items_sold, COUNT(r.return_id) AS returned,
-       ROUND(100.0 * COUNT(r.return_id) / COUNT(oi.order_item_id), 1) AS return_rate_pct
+q["Q7"] = ("What percentage of delivered order-item lines were returned by category and channel (last 12 months)?", f"""SELECT p.category, o.channel, COUNT(DISTINCT oi.order_item_id) AS order_item_lines_delivered,
+       COUNT(DISTINCT r.order_item_id) AS returned_order_item_lines,
+       ROUND(100.0 * COUNT(DISTINCT r.order_item_id) / NULLIF(COUNT(DISTINCT oi.order_item_id), 0), 1) AS return_rate_pct
 FROM OrderItems oi
 JOIN Orders o ON o.order_id = oi.order_id
 JOIN ProductVariants v ON v.variant_id = oi.variant_id
@@ -42,9 +44,9 @@ JOIN Products p ON p.product_id = v.product_id
 LEFT JOIN Returns r ON r.order_item_id = oi.order_item_id
 WHERE o.status = 'delivered' AND o.created_at >= '{P0}' AND o.created_at < '{P1}'
 GROUP BY p.category, o.channel ORDER BY p.category, o.channel;""")
-q["Q8"] = ("How does the online share of revenue change month by month (last 12 months)?", f"""SELECT strftime('%Y-%m', created_at) AS month,
-       ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total END) / SUM(total), 1) AS online_share_pct
-FROM Orders WHERE created_at >= '{P0}' AND created_at < '{P1}'
+q["Q8"] = ("How does the online share of delivered revenue change month by month (last 12 months)?", f"""SELECT strftime('%Y-%m', created_at) AS month,
+       ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total ELSE 0 END) / NULLIF(SUM(total), 0), 1) AS online_share_pct
+FROM Orders WHERE status = 'delivered' AND created_at >= '{P0}' AND created_at < '{P1}'
 GROUP BY month ORDER BY month;""")
 res = {}
 with open("data/queries.sql", "w") as f:
@@ -53,7 +55,7 @@ with open("data/queries.sql", "w") as f:
         f.write(f"-- {k}: {qq}\n{sql}\n\n")
         print(k, qq); print(df.to_string(index=False)); print()
 # calibration checks
-h1 = pd.read_sql_query("SELECT ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/SUM(total),1) s FROM Orders WHERE created_at>='2025-01-01' AND created_at<'2025-07-01'", con)
+h1 = pd.read_sql_query("SELECT ROUND(100.0*SUM(CASE WHEN channel='online' THEN total END)/SUM(total),1) s FROM Orders WHERE status='delivered' AND created_at>='2025-01-01' AND created_at<'2025-07-01'", con)
 print("online share H1 2025:", h1.s[0])
 oo = pd.read_sql_query(f"SELECT created_at, status, channel, shipped_at, total FROM Orders WHERE channel='online' AND created_at>='{P0}' AND created_at<'{P1}'", con)
 kp = {}
@@ -65,11 +67,19 @@ kp["online_share"] = float(res["Q3"].online_share_pct[0]); kp["repeat"] = float(
 inv = pd.read_sql_query("SELECT * FROM Inventory", con)
 kp["stockout_rate"] = round(100*(inv.stock_qty==0).mean(),1)
 kp["below_reorder"] = round(100*(inv.stock_qty<=inv.reorder_level).mean(),1)
-rr = res["Q5"]; kp["return_rate_all"] = round(100*rr.returned.sum()/rr.items_sold.sum(),1)
-ro = pd.read_sql_query(f"""SELECT o.channel, COUNT(oi.order_item_id) n, COUNT(r.return_id) r FROM OrderItems oi JOIN Orders o ON o.order_id=oi.order_id LEFT JOIN Returns r ON r.order_item_id=oi.order_item_id
- WHERE o.status='delivered' AND o.created_at>='{P0}' AND o.created_at<'{P1}' GROUP BY o.channel""", con)
-kp["return_rate_online"] = round(100*float(ro[ro.channel=='online'].r.iloc[0])/float(ro[ro.channel=='online'].n.iloc[0]),1)
-kp["return_rate_store"] = round(100*float(ro[ro.channel=='store'].r.iloc[0])/float(ro[ro.channel=='store'].n.iloc[0]),1)
+rr = res["Q5"]
+kp["return_rate_order_item_lines"] = round(100*rr.returned_order_item_lines.sum()/rr.order_item_lines_delivered.sum(),1)
+# Compatibility key retained for the existing dashboard/API consumers.
+kp["return_rate_all"] = kp["return_rate_order_item_lines"]
+ro = pd.read_sql_query(f"""SELECT o.channel,
+ COUNT(DISTINCT oi.order_item_id) AS delivered_lines,
+ COUNT(DISTINCT r.order_item_id) AS returned_lines
+ FROM OrderItems oi JOIN Orders o ON o.order_id=oi.order_id
+ LEFT JOIN Returns r ON r.order_item_id=oi.order_item_id
+ WHERE o.status='delivered' AND o.created_at>='{P0}' AND o.created_at<'{P1}'
+ GROUP BY o.channel""", con)
+kp["return_rate_online"] = round(100*float(ro[ro.channel=='online'].returned_lines.iloc[0])/float(ro[ro.channel=='online'].delivered_lines.iloc[0]),1)
+kp["return_rate_store"] = round(100*float(ro[ro.channel=='store'].returned_lines.iloc[0])/float(ro[ro.channel=='store'].delivered_lines.iloc[0]),1)
 tot = pd.read_sql_query(f"SELECT SUM(total) t, COUNT(*) n, SUM(CASE WHEN channel='online' THEN total END) ot FROM Orders WHERE created_at>='{P0}' AND created_at<'{P1}' AND status='delivered'", con)
 kp["revenue_12m"] = int(tot.t[0]); kp["orders_12m"] = int(tot.n[0]); kp["aov"] = round(tot.t[0]/tot.n[0]); kp["online_revenue_12m"]=int(tot.ot[0])
 ob = pd.read_sql_query(f"SELECT AVG(total) a FROM Orders WHERE channel='online' AND status='delivered' AND created_at>='{P0}' AND created_at<'{P1}'", con); kp["aov_online"]=round(ob.a[0])
