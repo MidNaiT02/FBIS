@@ -1,0 +1,12 @@
+{
+ "Customers": 7500,
+ "Products": 16,
+ "ProductVariants": 126,
+ "Stores": 12,
+ "Inventory": 1512,
+ "Orders": 7806,
+ "OrderItems": 14250,
+ "Returns": 778,
+ "total_records": 32000,
+ "online_orders": 961
+}

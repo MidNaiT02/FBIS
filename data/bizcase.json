@@ -1,0 +1,15 @@
+{
+ "online12": 594,
+ "canc12": 21,
+ "minutes_saved": 12,
+ "staff_per_h": 2000,
+ "recovery": 0.5,
+ "time_saved": 237600,
+ "lost_recovered": 434112,
+ "benefit": 671712,
+ "per_order": 1131,
+ "net_y1": -274288,
+ "net_y2": 491712,
+ "payback_months": 18.7,
+ "breakeven_orders": 837
+}
