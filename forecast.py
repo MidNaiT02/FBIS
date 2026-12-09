@@ -42,3 +42,25 @@ for ax, c in zip(axs, ["Hoodie", "T-shirt"]):
     ax.set_title(f"{c}: weekly units", fontsize=10); ax.tick_params(labelsize=8); ax.grid(alpha=.25)
     for l in ax.get_xticklabels(): l.set_rotation(30)
 axs[0].legend(fontsize=8, loc="upper left"); fig.tight_layout(); fig.savefig("fig/fig_forecast.png", dpi=200); print("ok")
+
+# ---- Multi-week horizon check (h = 1, 4, 8 weeks ahead), same last-8-week test window, same model family ----
+def run_h(h):
+    r = []
+    for c in cats:
+        s = wk[c].astype(float); mean = s.iloc[:N-8].mean()
+        for t in range(52+h, N):
+            woy = wk.index[t].isocalendar().week
+            r.append(dict(cat=c, t=t, y=s.iloc[t], base=s.iloc[t-h], ma4=s.iloc[t-h-3:t-h+1].mean(), lag52=s.iloc[t-52],
+                          sin=np.sin(2*np.pi*woy/52), cos=np.cos(2*np.pi*woy/52), scale=mean))
+    dd = pd.DataFrame(r)
+    F = ["base","ma4","lag52","sin","cos"]
+    XX = dd[F].div(dd.scale, axis=0); XX = pd.concat([XX, pd.get_dummies(dd.cat).astype(float)], axis=1)
+    yy = dd.y/dd.scale; tst = dd.t >= N-8
+    mm = Ridge(alpha=1.0).fit(XX[~tst], yy[~tst]); dd["pred"] = mm.predict(XX)*dd.scale; e = dd[tst]
+    ae_m = (e.y-e.pred).abs(); ae_n = (e.y-e.base).abs(); ae_s = (e.y-e.lag52).abs()
+    return dict(horizon_weeks=h, n_test_points=int(len(e)), train_rows=int((~tst).sum()), mae_model=round(float(ae_m.mean()),2), mae_naive=round(float(ae_n.mean()),2),
+                mae_seasonal_naive=round(float(ae_s.mean()),2), improvement_vs_naive=round(100*float(ae_n.mean()-ae_m.mean())/float(ae_n.mean()),1),
+                model_better_share=round(100*float((ae_m<ae_n).mean()),1))
+hz = [run_h(h) for h in (1, 4, 8)]
+for x in hz: print(x)
+json.dump(hz, open("data/forecast_horizons.json","w"), indent=1)
