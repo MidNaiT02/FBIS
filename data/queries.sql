@@ -41,3 +41,20 @@ SELECT ROUND(100.0 * SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS re
 FROM (SELECT customer_id, COUNT(*) AS n FROM Orders
       WHERE status = 'delivered' AND created_at >= '2025-12-01' AND created_at < '2026-12-01' GROUP BY customer_id);
 
+-- Q7: What is the online vs store return rate by category (last 12 months)?
+SELECT p.category, o.channel, COUNT(oi.order_item_id) AS items_sold, COUNT(r.return_id) AS returned,
+       ROUND(100.0 * COUNT(r.return_id) / COUNT(oi.order_item_id), 1) AS return_rate_pct
+FROM OrderItems oi
+JOIN Orders o ON o.order_id = oi.order_id
+JOIN ProductVariants v ON v.variant_id = oi.variant_id
+JOIN Products p ON p.product_id = v.product_id
+LEFT JOIN Returns r ON r.order_item_id = oi.order_item_id
+WHERE o.status = 'delivered' AND o.created_at >= '2025-12-01' AND o.created_at < '2026-12-01'
+GROUP BY p.category, o.channel ORDER BY p.category, o.channel;
+
+-- Q8: How does the online share of revenue change month by month (last 12 months)?
+SELECT strftime('%Y-%m', created_at) AS month,
+       ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total END) / SUM(total), 1) AS online_share_pct
+FROM Orders WHERE created_at >= '2025-12-01' AND created_at < '2026-12-01'
+GROUP BY month ORDER BY month;
+

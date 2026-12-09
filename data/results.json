@@ -138,6 +138,128 @@
    {
     "repeat_customer_pct": 8.3
    }
+  ],
+  "Q7": [
+   {
+    "category": "Accessories",
+    "channel": "online",
+    "items_sold": 113,
+    "returned": 8,
+    "return_rate_pct": 7.1
+   },
+   {
+    "category": "Accessories",
+    "channel": "store",
+    "items_sold": 573,
+    "returned": 18,
+    "return_rate_pct": 3.1
+   },
+   {
+    "category": "Bottoms",
+    "channel": "online",
+    "items_sold": 200,
+    "returned": 31,
+    "return_rate_pct": 15.5
+   },
+   {
+    "category": "Bottoms",
+    "channel": "store",
+    "items_sold": 999,
+    "returned": 42,
+    "return_rate_pct": 4.2
+   },
+   {
+    "category": "Hoodie",
+    "channel": "online",
+    "items_sold": 347,
+    "returned": 43,
+    "return_rate_pct": 12.4
+   },
+   {
+    "category": "Hoodie",
+    "channel": "store",
+    "items_sold": 1778,
+    "returned": 77,
+    "return_rate_pct": 4.3
+   },
+   {
+    "category": "Kids",
+    "channel": "online",
+    "items_sold": 182,
+    "returned": 24,
+    "return_rate_pct": 13.2
+   },
+   {
+    "category": "Kids",
+    "channel": "store",
+    "items_sold": 831,
+    "returned": 36,
+    "return_rate_pct": 4.3
+   },
+   {
+    "category": "T-shirt",
+    "channel": "online",
+    "items_sold": 418,
+    "returned": 63,
+    "return_rate_pct": 15.1
+   },
+   {
+    "category": "T-shirt",
+    "channel": "store",
+    "items_sold": 2011,
+    "returned": 73,
+    "return_rate_pct": 3.6
+   }
+  ],
+  "Q8": [
+   {
+    "month": "2025-12",
+    "online_share_pct": 14.1
+   },
+   {
+    "month": "2026-01",
+    "online_share_pct": 12.9
+   },
+   {
+    "month": "2026-02",
+    "online_share_pct": 14.5
+   },
+   {
+    "month": "2026-03",
+    "online_share_pct": 18.5
+   },
+   {
+    "month": "2026-04",
+    "online_share_pct": 13.4
+   },
+   {
+    "month": "2026-05",
+    "online_share_pct": 24.7
+   },
+   {
+    "month": "2026-06",
+    "online_share_pct": 18.4
+   },
+   {
+    "month": "2026-07",
+    "online_share_pct": 18.2
+   },
+   {
+    "month": "2026-08",
+    "online_share_pct": 15.3
+   },
+   {
+    "month": "2026-09",
+    "online_share_pct": 18.0
+   },
+   {
+    "month": "2026-10",
+    "online_share_pct": 17.3
+   },
+   {
+    "month": "2026-11",
+    "online_share_pct": 20.0
+   }
   ]
  }
 }

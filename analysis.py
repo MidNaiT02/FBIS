@@ -33,6 +33,19 @@ GROUP BY p.category ORDER BY return_rate_pct DESC;""")
 q["Q6"] = ("What share of customers bought again (last 12 months)?", f"""SELECT ROUND(100.0 * SUM(CASE WHEN n > 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS repeat_customer_pct
 FROM (SELECT customer_id, COUNT(*) AS n FROM Orders
       WHERE status = 'delivered' AND created_at >= '{P0}' AND created_at < '{P1}' GROUP BY customer_id);""")
+q["Q7"] = ("What is the online vs store return rate by category (last 12 months)?", f"""SELECT p.category, o.channel, COUNT(oi.order_item_id) AS items_sold, COUNT(r.return_id) AS returned,
+       ROUND(100.0 * COUNT(r.return_id) / COUNT(oi.order_item_id), 1) AS return_rate_pct
+FROM OrderItems oi
+JOIN Orders o ON o.order_id = oi.order_id
+JOIN ProductVariants v ON v.variant_id = oi.variant_id
+JOIN Products p ON p.product_id = v.product_id
+LEFT JOIN Returns r ON r.order_item_id = oi.order_item_id
+WHERE o.status = 'delivered' AND o.created_at >= '{P0}' AND o.created_at < '{P1}'
+GROUP BY p.category, o.channel ORDER BY p.category, o.channel;""")
+q["Q8"] = ("How does the online share of revenue change month by month (last 12 months)?", f"""SELECT strftime('%Y-%m', created_at) AS month,
+       ROUND(100.0 * SUM(CASE WHEN channel = 'online' THEN total END) / SUM(total), 1) AS online_share_pct
+FROM Orders WHERE created_at >= '{P0}' AND created_at < '{P1}'
+GROUP BY month ORDER BY month;""")
 res = {}
 with open("data/queries.sql", "w") as f:
     for k, (qq, sql) in q.items():

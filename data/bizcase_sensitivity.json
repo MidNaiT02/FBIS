@@ -1,0 +1,101 @@
+{
+ "6_0.25": {
+  "time": 118800,
+  "canc": 217056,
+  "lost": 122792,
+  "benefit": 458648,
+  "per_order": 772,
+  "net_y1": -487352,
+  "net_y2": 278648,
+  "payback": 33.0,
+  "breakeven": 1225
+ },
+ "6_0.5": {
+  "time": 118800,
+  "canc": 434112,
+  "lost": 245583,
+  "benefit": 798495,
+  "per_order": 1344,
+  "net_y1": -147505,
+  "net_y2": 618495,
+  "payback": 14.9,
+  "breakeven": 704
+ },
+ "6_0.75": {
+  "time": 118800,
+  "canc": 651168,
+  "lost": 368375,
+  "benefit": 1138343,
+  "per_order": 1916,
+  "net_y1": 192343,
+  "net_y2": 958343,
+  "payback": 10.0,
+  "breakeven": 494
+ },
+ "12_0.25": {
+  "time": 237600,
+  "canc": 217056,
+  "lost": 122792,
+  "benefit": 577448,
+  "per_order": 972,
+  "net_y1": -368552,
+  "net_y2": 397448,
+  "payback": 23.1,
+  "breakeven": 973
+ },
+ "12_0.5": {
+  "time": 237600,
+  "canc": 434112,
+  "lost": 245583,
+  "benefit": 917295,
+  "per_order": 1544,
+  "net_y1": -28705,
+  "net_y2": 737295,
+  "payback": 12.5,
+  "breakeven": 613
+ },
+ "12_0.75": {
+  "time": 237600,
+  "canc": 651168,
+  "lost": 368375,
+  "benefit": 1257143,
+  "per_order": 2116,
+  "net_y1": 311143,
+  "net_y2": 1077143,
+  "payback": 9.0,
+  "breakeven": 447
+ },
+ "18_0.25": {
+  "time": 356400,
+  "canc": 217056,
+  "lost": 122792,
+  "benefit": 696248,
+  "per_order": 1172,
+  "net_y1": -249752,
+  "net_y2": 516248,
+  "payback": 17.8,
+  "breakeven": 807
+ },
+ "18_0.5": {
+  "time": 356400,
+  "canc": 434112,
+  "lost": 245583,
+  "benefit": 1036095,
+  "per_order": 1744,
+  "net_y1": 90095,
+  "net_y2": 856095,
+  "payback": 11.0,
+  "breakeven": 542
+ },
+ "18_0.75": {
+  "time": 356400,
+  "canc": 651168,
+  "lost": 368375,
+  "benefit": 1375943,
+  "per_order": 2316,
+  "net_y1": 429943,
+  "net_y2": 1195943,
+  "payback": 8.3,
+  "breakeven": 408
+ }
+}
